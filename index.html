@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ChurnIQ — Customer Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0b0f;
+    --surface: #11131a;
+    --card: #161921;
+    --border: #222636;
+    --accent: #5b6bff;
+    --accent2: #ff5b7a;
+    --accent3: #22d3a0;
+    --text: #e8eaf0;
+    --muted: #6b7194;
+    --low: #22d3a0;
+    --medium: #f5c542;
+    --high: #ff8c42;
+    --critical: #ff3d6e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 40px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,11,15,0.92);
+    backdrop-filter: blur(20px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--accent); }
+  .badge {
+    background: linear-gradient(135deg, rgba(91,107,255,.2), rgba(34,211,160,.1));
+    border: 1px solid rgba(91,107,255,.35);
+    padding: 4px 12px;
+    border-radius: 99px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+  }
+  .header-stats {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+  }
+  .hstat { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); }
+  .hstat strong { color: var(--text); font-size: 13px; }
+
+  /* ── Layout ── */
+  .app { display: grid; grid-template-columns: 380px 1fr; min-height: calc(100vh - 65px); }
+  .sidebar { border-right: 1px solid var(--border); padding: 28px 24px; overflow-y: auto; }
+  .main { padding: 28px 32px; overflow-y: auto; }
+
+  /* ── Sidebar ── */
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .form-group { margin-bottom: 14px; }
+  label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 5px; font-family: 'DM Mono', monospace; letter-spacing: .5px; }
+  input, select {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .btn-predict {
+    width: 100%;
+    padding: 13px;
+    background: linear-gradient(135deg, var(--accent), #7b6fff);
+    border: none;
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-top: 8px;
+    position: relative;
+    overflow: hidden;
+    transition: opacity .2s, transform .1s;
+  }
+  .btn-predict:hover { opacity: .92; }
+  .btn-predict:active { transform: scale(.98); }
+  .btn-predict.loading { opacity: .6; pointer-events: none; }
+
+  .btn-demo {
+    width: 100%;
+    padding: 10px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 6px;
+    transition: border-color .2s, color .2s;
+  }
+  .btn-demo:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Risk Meter ── */
+  .risk-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .risk-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--risk-color, var(--accent));
+    border-radius: 14px 14px 0 0;
+  }
+  .risk-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .risk-badge {
+    padding: 5px 14px;
+    border-radius: 99px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1px;
+  }
+  .risk-LOW    { background: rgba(34,211,160,.12); color: var(--low); border: 1px solid rgba(34,211,160,.3); }
+  .risk-MEDIUM { background: rgba(245,197,66,.12); color: var(--medium); border: 1px solid rgba(245,197,66,.3); }
+  .risk-HIGH   { background: rgba(255,140,66,.12); color: var(--high); border: 1px solid rgba(255,140,66,.3); }
+  .risk-CRITICAL { background: rgba(255,61,110,.12); color: var(--critical); border: 1px solid rgba(255,61,110,.3); }
+
+  .prob-display {
+    font-family: 'Syne', sans-serif;
+    font-size: 52px;
+    font-weight: 800;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--risk-color, var(--accent)), #fff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 4px;
+  }
+  .prob-label { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  .meter-track {
+    height: 6px;
+    background: var(--border);
+    border-radius: 99px;
+    margin: 16px 0;
+    overflow: hidden;
+  }
+  .meter-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--low), var(--medium), var(--high), var(--critical));
+    transition: width .8s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ── Metrics Grid ── */
+  .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  .metric-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    text-align: center;
+  }
+  .metric-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .metric-label { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 1px; }
+
+  /* ── Features ── */
+  .features-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 20px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+  .feature-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .feature-name { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; width: 180px; flex-shrink: 0; }
+  .bar-track { flex: 1; height: 5px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #22d3a0); border-radius: 99px; transition: width .6s ease; }
+  .bar-pct { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; width: 36px; text-align: right; }
+
+  /* ── Gemini Panel ── */
+  .gemini-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 20px;
+  }
+  .gemini-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .gemini-dot {
+    width: 10px; height: 10px;
+    border-radius: 99px;
+    background: linear-gradient(135deg, #4285f4, #ea4335, #fbbc05, #34a853);
+    flex-shrink: 0;
+  }
+  .action-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .action-item:last-child { border-bottom: none; }
+  .priority-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .P1 { background: rgba(255,61,110,.15); color: var(--critical); border: 1px solid rgba(255,61,110,.3); }
+  .P2 { background: rgba(255,140,66,.15); color: var(--high); border: 1px solid rgba(255,140,66,.3); }
+  .P3 { background: rgba(91,107,255,.15); color: var(--accent); border: 1px solid rgba(91,107,255,.3); }
+  .action-text { font-size: 12.5px; line-height: 1.5; }
+  .action-impact { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  .driver-chip {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 5px;
+    font-size: 12px;
+  }
+  .driver-impact { font-family: 'DM Mono', monospace; font-size: 10px; padding: 2px 7px; border-radius: 4px; }
+  .impact-HIGH { background: rgba(255,61,110,.15); color: var(--critical); }
+  .impact-MEDIUM { background: rgba(245,197,66,.12); color: var(--medium); }
+  .impact-LOW { background: rgba(34,211,160,.12); color: var(--low); }
+
+  /* ── API Key input ── */
+  .apikey-section {
+    background: rgba(91,107,255,.05);
+    border: 1px solid rgba(91,107,255,.2);
+    border-radius: 10px;
+    padding: 14px;
+    margin-top: 14px;
+  }
+  .btn-analyze {
+    width: 100%;
+    padding: 11px;
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background .2s;
+  }
+  .btn-analyze:hover { background: rgba(91,107,255,.1); }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 320px;
+    color: var(--muted);
+    text-align: center;
+    gap: 12px;
+  }
+  .empty-icon { font-size: 48px; opacity: .3; }
+  .empty-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 600; color: var(--text); opacity: .4; }
+
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    z-index: 9999;
+    transform: translateY(80px);
+    transition: transform .3s cubic-bezier(.4,0,.2,1);
+    box-shadow: 0 8px 32px rgba(0,0,0,.4);
+  }
+  .toast.show { transform: translateY(0); }
+  .toast.error { border-color: var(--critical); color: var(--critical); }
+
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .summary-text {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #b0b4cc;
+    padding: 12px;
+    background: var(--surface);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+
+  .ltv-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,91,122,.1);
+    border: 1px solid rgba(255,91,122,.25);
+    color: var(--accent2);
+    padding: 6px 14px;
+    border-radius: 99px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    margin-bottom: 14px;
+  }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    header { padding: 14px 20px; }
+    .header-stats { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Churn<span>IQ</span></div>
+  <div class="badge">ML + Gemini AI · Free Tier</div>
+  <div class="header-stats">
+    <div class="hstat">Accuracy <strong id="hAcc">—</strong></div>
+    <div class="hstat">F1 Score <strong id="hF1">—</strong></div>
+    <div class="hstat">AUC-ROC <strong id="hAuc">—</strong></div>
+    <div class="hstat">SMOTE Δ F1 <strong id="hSmote" style="color:var(--low)">—</strong></div>
+  </div>
+</header>
+
+<div class="app">
+  <!-- ── SIDEBAR ── -->
+  <div class="sidebar">
+    <div class="section-label">Customer Profile</div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>CUSTOMER ID</label>
+        <input type="text" id="customerId" value="CUST_00001" />
+      </div>
+      <div class="form-group">
+        <label>MODEL</label>
+        <select id="modelChoice">
+          <option value="ensemble">Ensemble ★</option>
+          <option value="random_forest">Random Forest</option>
+          <option value="logistic_regression">Logistic Reg.</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>TENURE (MONTHS)</label>
+        <input type="number" id="tenureMonths" value="4" min="0" max="120" />
+      </div>
+      <div class="form-group">
+        <label>MONTHLY CHARGES ($)</label>
+        <input type="number" id="monthlyCharges" value="89.50" min="0" step="0.01" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>TOTAL CHARGES ($)</label>
+        <input type="number" id="totalCharges" value="358.00" min="0" step="0.01" />
+      </div>
+      <div class="form-group">
+        <label>NUM PRODUCTS</label>
+        <input type="number" id="numProducts" value="1" min="1" max="10" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>SUPPORT CALLS</label>
+        <input type="number" id="numSupportCalls" value="7" min="0" max="50" />
+      </div>
+      <div class="form-group">
+        <label>SATISFACTION (1-10)</label>
+        <input type="number" id="satisfactionScore" value="3" min="1" max="10" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>CONTRACT TYPE</label>
+      <select id="contractType">
+        <option value="Month-to-Month" selected>Month-to-Month</option>
+        <option value="One Year">One Year</option>
+        <option value="Two Year">Two Year</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>PAYMENT METHOD</label>
+      <select id="paymentMethod">
+        <option value="Electronic Check" selected>Electronic Check</option>
+        <option value="Mailed Check">Mailed Check</option>
+        <option value="Bank Transfer">Bank Transfer</option>
+        <option value="Credit Card">Credit Card</option>
+      </select>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>INTERNET SERVICE</label>
+        <select id="internetService">
+          <option value="Fiber Optic" selected>Fiber Optic</option>
+          <option value="DSL">DSL</option>
+          <option value="No">None</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>SENIOR CITIZEN</label>
+        <select id="seniorCitizen">
+          <option value="0" selected>No</option>
+          <option value="1">Yes</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>PARTNER</label>
+        <select id="partner">
+          <option value="No" selected>No</option>
+          <option value="Yes">Yes</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>DEPENDENTS</label>
+        <select id="dependents">
+          <option value="No" selected>No</option>
+          <option value="Yes">Yes</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn-predict" id="predictBtn" onclick="runPredict()">
+      Run Prediction
+    </button>
+    <button class="btn-demo" onclick="loadDemo()">⚡ Load High-Risk Demo</button>
+
+    <div class="apikey-section">
+      <div class="section-label" style="margin-bottom:10px">Gemini AI Analysis</div>
+      <div class="form-group">
+        <label>GEMINI API KEY (FREE TIER)</label>
+        <input type="password" id="geminiKey" placeholder="AIza..." />
+      </div>
+      <button class="btn-analyze" id="analyzeBtn" onclick="runGeminiAnalysis()" disabled>
+        ✦ AI-Powered Analysis
+      </button>
+    </div>
+  </div>
+
+  <!-- ── MAIN ── -->
+  <div class="main" id="mainPanel">
+    <div class="empty-state">
+      <div class="empty-icon">◎</div>
+      <div class="empty-title">No prediction yet</div>
+      <div style="font-size:12px; max-width:240px; line-height:1.6;">Fill in the customer profile and click <em>Run Prediction</em> to see churn analysis.</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:8000';
+
+// ── Init: fetch model info ──────────────────
+async function init() {
+  try {
+    const r = await fetch(`${API}/health`);
+    if (!r.ok) return;
+    const d = await r.json();
+    const res = d.model_results?.ensemble || {};
+    document.getElementById('hAcc').textContent = res.accuracy ? (res.accuracy*100).toFixed(1)+'%' : '—';
+    document.getElementById('hF1').textContent = res.f1 ? res.f1.toFixed(3) : '—';
+    document.getElementById('hAuc').textContent = res.auc_roc ? res.auc_roc.toFixed(3) : '—';
+    const imp = d.f1_improvement_pct;
+    if (imp) document.getElementById('hSmote').textContent = '+' + imp + '%';
+  } catch(e) {}
+}
+init();
+
+// ── Gather form data ────────────────────────
+function getFormData() {
+  return {
+    customer_id:       document.getElementById('customerId').value,
+    tenure_months:     +document.getElementById('tenureMonths').value,
+    monthly_charges:   +document.getElementById('monthlyCharges').value,
+    total_charges:     +document.getElementById('totalCharges').value,
+    num_products:      +document.getElementById('numProducts').value,
+    num_support_calls: +document.getElementById('numSupportCalls').value,
+    satisfaction_score:+document.getElementById('satisfactionScore').value,
+    contract_type:     document.getElementById('contractType').value,
+    payment_method:    document.getElementById('paymentMethod').value,
+    internet_service:  document.getElementById('internetService').value,
+    online_security:   'No',
+    tech_support:      'No',
+    paperless_billing: 'Yes',
+    gender:            'Male',
+    senior_citizen:    +document.getElementById('seniorCitizen').value,
+    partner:           document.getElementById('partner').value,
+    dependents:        document.getElementById('dependents').value,
+    model_choice:      document.getElementById('modelChoice').value,
+  };
+}
+
+// ── Load demo ───────────────────────────────
+async function loadDemo() {
+  try {
+    const r = await fetch(`${API}/demo/sample-customer`);
+    const d = await r.json();
+    document.getElementById('customerId').value       = d.customer_id;
+    document.getElementById('tenureMonths').value     = d.tenure_months;
+    document.getElementById('monthlyCharges').value   = d.monthly_charges;
+    document.getElementById('totalCharges').value     = d.total_charges;
+    document.getElementById('numProducts').value      = d.num_products;
+    document.getElementById('numSupportCalls').value  = d.num_support_calls;
+    document.getElementById('satisfactionScore').value= d.satisfaction_score;
+    document.getElementById('contractType').value     = d.contract_type;
+    document.getElementById('paymentMethod').value    = d.payment_method;
+    document.getElementById('internetService').value  = d.internet_service;
+    document.getElementById('seniorCitizen').value    = d.senior_citizen;
+    showToast('Demo customer loaded ⚡');
+  } catch(e) { showToast('Start FastAPI server first (uvicorn backend.main:app)', true); }
+}
+
+// ── Run prediction ──────────────────────────
+let lastPrediction = null;
+
+async function runPredict() {
+  const btn = document.getElementById('predictBtn');
+  btn.innerHTML = '<span class="spinner"></span>Predicting…';
+  btn.classList.add('loading');
+
+  try {
+    const payload = getFormData();
+    const r = await fetch(`${API}/predict`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    if (!r.ok) throw new Error(await r.text());
+    const d = await r.json();
+    lastPrediction = d;
+    renderResult(d, payload);
+    document.getElementById('analyzeBtn').disabled = false;
+    showToast('Prediction complete ✓');
+  } catch(e) {
+    showToast('Error: ' + e.message.slice(0, 80), true);
+  } finally {
+    btn.innerHTML = 'Run Prediction';
+    btn.classList.remove('loading');
+  }
+}
+
+// ── Render result ───────────────────────────
+const riskColors = { LOW: '#22d3a0', MEDIUM: '#f5c542', HIGH: '#ff8c42', CRITICAL: '#ff3d6e' };
+
+function renderResult(d, payload) {
+  const prob = Math.round(d.churn_probability * 100);
+  const color = riskColors[d.risk_level] || '#5b6bff';
+
+  const featureBars = (d.top_features || []).map((f, i) => {
+    const widths = [92, 78, 64, 52, 40];
+    return `
+      <div class="feature-bar">
+        <div class="feature-name">${f.replace(/_/g,' ')}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${widths[i]||30}%"></div></div>
+        <div class="bar-pct">${widths[i]||30}%</div>
+      </div>`;
+  }).join('');
+
+  const modelPerf = d.model_performance || {};
+
+  document.getElementById('mainPanel').innerHTML = `
+    <!-- Risk Card -->
+    <div class="risk-card" style="--risk-color:${color}">
+      <div class="risk-header">
+        <div>
+          <div class="prob-display" style="--risk-color:${color}">${prob}%</div>
+          <div class="prob-label">CHURN PROBABILITY · ${d.model_used.replace(/_/g,' ').toUpperCase()}</div>
+        </div>
+        <div>
+          <div class="risk-badge risk-${d.risk_level}">${d.risk_level}</div>
+        </div>
+      </div>
+      <div class="meter-track">
+        <div class="meter-fill" style="width:${prob}%"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-family:'DM Mono',monospace; font-size:10px; color:var(--muted);">
+        <span>LOW</span><span>MEDIUM</span><span>HIGH</span><span>CRITICAL</span>
+      </div>
+    </div>
+
+    <!-- Metrics -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-value" style="color:${color}">${prob}%</div>
+        <div class="metric-label">Churn Prob.</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value">${modelPerf.accuracy ? (modelPerf.accuracy*100).toFixed(1)+'%' : '—'}</div>
+        <div class="metric-label">Model Accuracy</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value">${modelPerf.f1 || '—'}</div>
+        <div class="metric-label">F1 Score</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value">${modelPerf.auc_roc || '—'}</div>
+        <div class="metric-label">AUC-ROC</div>
+      </div>
+    </div>
+
+    <!-- Feature Importances -->
+    <div class="features-card">
+      <div class="card-title">Top Churn Drivers (Random Forest Feature Importance)</div>
+      ${featureBars}
+    </div>
+
+    <!-- Gemini panel placeholder -->
+    <div class="gemini-card" id="geminiPanel">
+      <div class="gemini-header">
+        <div class="gemini-dot"></div>
+        <div class="card-title" style="margin-bottom:0">Gemini AI Analysis</div>
+      </div>
+      <div style="color:var(--muted); font-size:12.5px; line-height:1.7;">
+        Enter your <strong>free Gemini API key</strong> in the sidebar and click
+        <em>AI-Powered Analysis</em> to get intelligent retention recommendations.
+        <br><br>
+        <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--accent); text-decoration:none;">
+          → Get free API key at aistudio.google.com
+        </a>
+      </div>
+    </div>
+  `;
+}
+
+// ── Gemini analysis ─────────────────────────
+async function runGeminiAnalysis() {
+  const key = document.getElementById('geminiKey').value.trim();
+  if (!key) { showToast('Enter your Gemini API key first', true); return; }
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.textContent = '✦ Analyzing…';
+  btn.disabled = true;
+
+  try {
+    const payload = {
+      customer_input: getFormData(),
+      gemini_api_key: key
+    };
+    const r = await fetch(`${API}/analyze/gemini`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    if (!r.ok) throw new Error(await r.text());
+    const d = await r.json();
+    renderGeminiResult(d.gemini_analysis);
+    showToast('Gemini analysis complete ✦');
+  } catch(e) {
+    showToast('Gemini error: ' + e.message.slice(0, 100), true);
+  } finally {
+    btn.textContent = '✦ AI-Powered Analysis';
+    btn.disabled = false;
+  }
+}
+
+function renderGeminiResult(g) {
+  const panel = document.getElementById('geminiPanel');
+  if (!panel || !g) return;
+
+  const drivers = (g.top_churn_drivers || []).map(d => `
+    <div class="driver-chip">
+      <span>${d.factor}</span>
+      <span class="driver-impact impact-${d.impact}">${d.impact}</span>
+      <span style="color:var(--muted); font-size:11px;">${d.value}</span>
+    </div>`).join('');
+
+  const actions = (g.retention_actions || []).map(a => `
+    <div class="action-item">
+      <div class="priority-badge ${a.priority}">${a.priority}</div>
+      <div>
+        <div class="action-text">${a.action}</div>
+        <div class="action-impact">📈 ${a.expected_impact} · ⏱ ${a.timeline}</div>
+      </div>
+    </div>`).join('');
+
+  panel.innerHTML = `
+    <div class="gemini-header">
+      <div class="gemini-dot"></div>
+      <div class="card-title" style="margin-bottom:0">Gemini AI Analysis — ${g.customer_id || ''}</div>
+      ${g.risk_level ? `<div class="risk-badge risk-${g.risk_level}" style="margin-left:auto">${g.risk_level}</div>` : ''}
+    </div>
+
+    ${g.ltv_risk_usd ? `<div class="ltv-badge">⚠ LTV at Risk: $${g.ltv_risk_usd.toLocaleString()}</div>` : ''}
+
+    ${g.risk_summary ? `<div class="summary-text">${g.risk_summary}</div>` : ''}
+
+    ${drivers ? `<div class="card-title" style="font-size:12px;margin-bottom:8px;">Churn Drivers</div><div style="margin-bottom:16px">${drivers}</div>` : ''}
+
+    ${actions ? `<div class="card-title" style="font-size:12px;margin-bottom:0">Retention Actions</div>${actions}` : ''}
+  `;
+}
+
+// ── Toast ───────────────────────────────────
+function showToast(msg, err=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (err ? ' error' : '');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+</script>
+</body>
+</html>

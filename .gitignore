@@ -1,0 +1,25 @@
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.coverage
+.DS_Store
+.env
+.venv/
+venv/
+env/
+
+# Streamlit
+.streamlit/secrets.toml
+
+# IDE files
+.idea/
+.vscode/
+
+# Local model artifacts
+ml/artifacts/*.pkl
+ml/artifacts/metadata.json
+
+# OS / logs
+*.log
