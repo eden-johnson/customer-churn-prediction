@@ -229,6 +229,19 @@ def initialize_form_state():
             st.session_state[key] = value
 
 
+def get_runtime_gemini_key() -> str:
+    env_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if env_key:
+        return env_key
+
+    try:
+        secret_key = st.secrets.get("GEMINI_API_KEY", "")
+    except Exception:
+        secret_key = ""
+
+    return str(secret_key).strip()
+
+
 def apply_demo_values():
     for key, value in DEMO_FORM_VALUES.items():
         st.session_state[key] = value
@@ -605,14 +618,14 @@ def render_gemini_section(probability: float, form_values: dict[str, Any], meta:
     st.markdown('<div class="section-panel" style="margin-top:1rem;">', unsafe_allow_html=True)
     st.subheader("Optional Gemini narrative")
     st.caption("Useful for stakeholder-ready summaries and customer-specific action recommendations.")
-    env_api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    env_api_key = get_runtime_gemini_key()
     manual_api_key = st.text_input("Gemini API key", type="password", key="gemini_api_key")
     api_key = manual_api_key.strip() or env_api_key
 
     if env_api_key:
-        st.success("Using `GEMINI_API_KEY` from your environment. You can still override it here.")
+        st.success("Using `GEMINI_API_KEY` from app secrets or your environment. You can still override it here.")
     else:
-        st.caption("Tip: set `GEMINI_API_KEY` in your environment so you do not need to paste it each time.")
+        st.caption("Tip: set `GEMINI_API_KEY` in app secrets or your environment so you do not need to paste it each time.")
 
     if st.button("Generate AI retention summary", use_container_width=True):
         if not api_key:
